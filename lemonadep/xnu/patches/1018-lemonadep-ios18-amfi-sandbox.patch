@@ -1,0 +1,48 @@
+diff --git a/bsd/kern/sweet_amfi.c b/bsd/kern/sweet_amfi.c
+--- a/bsd/kern/sweet_amfi.c
++++ b/bsd/kern/sweet_amfi.c
+@@ -411,6 +411,36 @@
+ 
+ static mac_policy_handle_t sweet_amfi_mac_handle;
+ 
++#define SWEET_AMFI_OP_DYLD_POLICY 0x5a
++#define SWEET_AMFI_DYLD_ALLOW_ALL 0x3ffULL
++struct sweet_amfi_dyld_policy_req { uint64_t input_flags; user_addr_t output_flags; };
++extern bool bergamota_arm64e_enabled(void);
++extern bool bergamota_proc_is_arm64e(struct proc *p);
++
++static int
++sweet_amfi_name_syscall(struct proc *p, int call, user_addr_t arg)
++{
++	if (call == SWEET_AMFI_OP_DYLD_POLICY && bergamota_arm64e_enabled() && bergamota_proc_is_arm64e(p)) {
++		struct sweet_amfi_dyld_policy_req req;
++		uint64_t allow = SWEET_AMFI_DYLD_ALLOW_ALL;
++		int error = copyin(arg, &req, sizeof(req));
++		if (error == 0 && req.output_flags != 0)
++			error = copyout(&allow, req.output_flags, sizeof(allow));
++		return error;
++	}
++	return ENOPOLICY;
++}
++
++static const struct mac_policy_ops sweet_amfi_name_mac_ops = {
++	.mpo_policy_syscall = sweet_amfi_name_syscall,
++};
++static struct mac_policy_conf sweet_amfi_name_mac_conf = {
++	.mpc_name = "AMFI",
++	.mpc_fullname = "SWEET iOS 18 AMFI dyld policy stand-in",
++	.mpc_ops = &sweet_amfi_name_mac_ops,
++};
++static mac_policy_handle_t sweet_amfi_name_mac_handle;
++
+ /* Called from bsd_init once MAC policies can register, before any exec. */
+ void sweet_amfi_policy_register(void);
+ 
+@@ -423,5 +453,7 @@
+ 	error = mac_policy_register(&sweet_sandbox_mac_conf, &sweet_sandbox_mac_handle, NULL);
+ 	printf("SWEET Sandbox: permissive policy %s (%d)\n",
+ 	    error ? "NOT registered" : "registered", error);
++	error = mac_policy_register(&sweet_amfi_name_mac_conf, &sweet_amfi_name_mac_handle, NULL);
++	printf("SWEET AMFI (name): dyld policy %s (%d)\n", error ? "NOT registered" : "registered", error);
+ }
+ #endif /* ARM64_BOARD_CONFIG_SWEET */
