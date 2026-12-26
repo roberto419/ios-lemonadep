@@ -108,7 +108,7 @@ jobs:
     # is no longer getting runners assigned at all. macos-15 only ships
     # Xcode 16+, whose iig needs IORPC.kernelContent -- patch 0082 declares
     # it, so any Xcode 16.x on macos-15 now builds this xnu-8796 tree.
-    runs-on: macos-15-intel
+    runs-on: macos-15
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
