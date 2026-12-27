@@ -236,15 +236,8 @@
 +	    width, height, row_bytes, fb_width, fb_height, fb_stride);
 +}
 +
-+void
-+RedwoodGPUStart(void)
-+{
-+}
-+
-+void
-+RedwoodGPUStop(void)
-+{
-+}
++extern void RedwoodGPUStart(void);
++extern void RedwoodGPUStop(void);
 +
 +static const uint8_t *
 +image_file(const char *directory, const char *name, uint64_t *size)
